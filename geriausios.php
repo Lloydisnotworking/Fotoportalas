@@ -84,7 +84,8 @@ if($_SERVER["REQUEST_METHOD"] === "POST") {
     <title>Geriausios nuotraukos</title>
     <style>
         body { font-family: sans-serif; }
-        .nuotrauka { margin-bottom: 15px; padding: 10px; width: 320px; height: 457px; display: inline-block; vertical-align: top; margin-right: 10px;box-sizing: border-box;}
+        .galerija { display: flex; flex-wrap: wrap; gap: 5px;}
+        .nuotrauka { margin-bottom: 15px; padding: 10px; width: 320px; min-height: 457px; display: inline-block; vertical-align: top; margin-right: 10px;box-sizing: border-box;}
         .nuotrauka img { max-width: 100%; height: 220px; width: 100%; object-fit: contain;}
         .info { background: rgba(224, 224, 224, 0.8); padding: 10px; margin-top: 10px; border-radius: 15px; color: #333;}
         .nav { margin-bottom: 20px; padding: 10px; background: #eee; }
@@ -122,66 +123,67 @@ if($_SERVER["REQUEST_METHOD"] === "POST") {
     </form>
     <?php if(!$nuotraukos): ?><p>Kol kas nuotraukų nėra.</p><?php endif; ?>
     <br><br>
-    
-    <?php foreach($nuotraukos as $n): ?>
-        <?php 
-            $stmt2 = $conn->prepare("SELECT id FROM nuotraukos_reitingai WHERE nuotraukos_id = ? AND vartotojo_id = ?");
-            $stmt2->bind_param("ii", $n['id'], $_SESSION['id']);
-            $stmt2->execute();
-            $jau_balsavo = $stmt2->get_result()->fetch_assoc();
+    <div class="galerija">
+        <?php foreach($nuotraukos as $n): ?>
+            <?php 
+                $stmt2 = $conn->prepare("SELECT id FROM nuotraukos_reitingai WHERE nuotraukos_id = ? AND vartotojo_id = ?");
+                $stmt2->bind_param("ii", $n['id'], $_SESSION['id']);
+                $stmt2->execute();
+                $jau_balsavo = $stmt2->get_result()->fetch_assoc();
 
-            $stmt_kom = $conn->prepare("SELECT COUNT(k.id) as komentarai FROM komentarai k JOIN vartotojai v ON k.vartotojo_id = v.id WHERE k.nuotraukos_id = ? AND NOT EXISTS ( SELECT * FROM uzblokavimai WHERE (vardas = v.vardas OR ip = v.ip) )");
-            $stmt_kom->bind_param("i", $n['id']);
-            $stmt_kom->execute();
-            $kom_sk = $stmt_kom->get_result()->fetch_assoc()['komentarai'];
-        ?>
-        <div class="nuotrauka" id="foto-<?= $n['id'] ?>" style="border-radius:<?= $n['kampai'] === 'rounded' ? '25px' : '0px'?>; background-color: <?= $n['fono_spalva']?>; border: <?= $n['remelis'] == 1 ? '4px solid' : '1px solid'?>; border-color: <?= $n['remelio_spalva']?>">
-            <img src="<?= htmlspecialchars($n['failas']) ?>" alt="Nuotrauka"><br><br>
-            <div class="info">
-                <b><?= htmlspecialchars($n['pavadinimas']) ?></b>
-                <?php if($_SESSION['kategorija'] === 'admin'): ?>
-                <form method="POST" style="display:inline;" onsubmit="return confirm('Tikrai ištrinti šią nuotrauką ir visus jos komentarus?');">
-                    <input type="hidden" name="id" value="<?=$n['id']?>">
-                    <button type="submit" name="del_photo">Trinti nuotrauką</button>
-                </form>
-                <?php endif; ?>
-                <br>
-                Kategorija: <?= $n['kategorija']?><br>
-                Autorius: <?= htmlspecialchars($n['vardas']) ?>
-                <?php if($_SESSION['kategorija'] === 'admin'): ?>
-                <div style="display:flex; gap:10px;">
-                <form method="post" onsubmit="return confirm('Tikrai blokuoti vartotoją <?= htmlspecialchars($n['vardas']) ?>?');">
-                    <input type="hidden" name="vardas" value="<?=htmlspecialchars($n['vardas']) ?>">
-                    <input type="hidden" name="id" value="<?=$n['vartotojo_id'] ?>">
-                    <button type="submit" name="ban_name">Blokuoti pagal vardą</button>
-                </form>
-                <form method="post" onsubmit="return confirm('Tikrai blokuoti vartotojo IP');">
-                    <input type="hidden" name="ip" value="<?=$n['ip'] ?>">
-                    <button type="submit" name="ban_ip">Blokuoti pagal IP</button>
-                </form>
-                </div>
-                <?php else: ?>
-                    <br>
-                <?php endif; ?>
-                <?= gautiVartotojoReitingus($conn, $n['vartotojo_id'], $n['v_kategorija']) ?><br><br>
-                <b>Patinka: <?= $n['balsai'] ?></b><br>
-                <?php if($_SESSION['kategorija'] === 'vertintojas') { ?>
-                    <form method="POST" action="reitinguoti.php#foto-<?= $n['id'] ?>" style="margin-top: 10px;">
-                        <input type="hidden" name="nuotraukos_id" value="<?= $n['id'] ?>">
-                        <?php if($jau_balsavo): ?>
-                            <input type="hidden" name="veiksmas" value="unvote">
-                            <button type="submit">Atšaukti</button>
-                        <?php else: ?>
-                            <input type="hidden" name="veiksmas" value="upvote">
-                            <button type="submit">Patinka</button>
-                        <?php endif; ?>
+                $stmt_kom = $conn->prepare("SELECT COUNT(k.id) as komentarai FROM komentarai k JOIN vartotojai v ON k.vartotojo_id = v.id WHERE k.nuotraukos_id = ? AND NOT EXISTS ( SELECT * FROM uzblokavimai WHERE (vardas = v.vardas OR ip = v.ip) )");
+                $stmt_kom->bind_param("i", $n['id']);
+                $stmt_kom->execute();
+                $kom_sk = $stmt_kom->get_result()->fetch_assoc()['komentarai'];
+            ?>
+            <div class="nuotrauka" id="foto-<?= $n['id'] ?>" style="border-radius:<?= $n['kampai'] === 'rounded' ? '25px' : '0px'?>; background-color: <?= $n['fono_spalva']?>; border: <?= $n['remelis'] == 1 ? '4px solid' : '1px solid'?>; border-color: <?= $n['remelio_spalva']?>">
+                <img src="<?= htmlspecialchars($n['failas']) ?>" alt="Nuotrauka"><br><br>
+                <div class="info">
+                    <b><?= htmlspecialchars($n['pavadinimas']) ?></b>
+                    <?php if($_SESSION['kategorija'] === 'admin'): ?>
+                    <form method="POST" style="display:inline;" onsubmit="return confirm('Tikrai ištrinti šią nuotrauką ir visus jos komentarus?');">
+                        <input type="hidden" name="id" value="<?=$n['id']?>">
+                        <button type="submit" name="del_photo">Trinti nuotrauką</button>
                     </form>
-                <?php } else if($_SESSION['kategorija'] === 'fotografas') echo "<br>" ?>
-                <a href="komentarai.php?nuotrauka=<?= $n['id'] ?>">
-                    <button type="button">Komentarai (<?= $kom_sk ?>)</button>
-                </a>
+                    <?php endif; ?>
+                    <br>
+                    Kategorija: <?= $n['kategorija']?><br>
+                    Autorius: <?= htmlspecialchars($n['vardas']) ?>
+                    <?php if($_SESSION['kategorija'] === 'admin'): ?>
+                    <div style="display:flex; gap:10px;">
+                    <form method="post" onsubmit="return confirm('Tikrai blokuoti vartotoją <?= htmlspecialchars($n['vardas']) ?>?');">
+                        <input type="hidden" name="vardas" value="<?=htmlspecialchars($n['vardas']) ?>">
+                        <input type="hidden" name="id" value="<?=$n['vartotojo_id'] ?>">
+                        <button type="submit" name="ban_name">Blokuoti pagal vardą</button>
+                    </form>
+                    <form method="post" onsubmit="return confirm('Tikrai blokuoti vartotojo IP');">
+                        <input type="hidden" name="ip" value="<?=$n['ip'] ?>">
+                        <button type="submit" name="ban_ip">Blokuoti pagal IP</button>
+                    </form>
+                    </div>
+                    <?php else: ?>
+                        <br>
+                    <?php endif; ?>
+                    <?= gautiVartotojoReitingus($conn, $n['vartotojo_id'], $n['v_kategorija']) ?><br><br>
+                    <b>Patinka: <?= $n['balsai'] ?></b><br>
+                    <?php if($_SESSION['kategorija'] === 'vertintojas') { ?>
+                        <form method="POST" action="reitinguoti.php#foto-<?= $n['id'] ?>" style="margin-top: 10px;">
+                            <input type="hidden" name="nuotraukos_id" value="<?= $n['id'] ?>">
+                            <?php if($jau_balsavo): ?>
+                                <input type="hidden" name="veiksmas" value="unvote">
+                                <button type="submit">Atšaukti</button>
+                            <?php else: ?>
+                                <input type="hidden" name="veiksmas" value="upvote">
+                                <button type="submit">Patinka</button>
+                            <?php endif; ?>
+                        </form>
+                    <?php } else if($_SESSION['kategorija'] === 'fotografas') echo "<br>" ?>
+                    <a href="komentarai.php?nuotrauka=<?= $n['id'] ?>">
+                        <button type="button">Komentarai (<?= $kom_sk ?>)</button>
+                    </a>
+                </div>
             </div>
-        </div>
-    <?php endforeach; ?>
+        <?php endforeach; ?>
+    </div>
 </body>
 </html>
